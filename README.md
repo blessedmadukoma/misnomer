@@ -31,5 +31,6 @@ Version 0 does not yet:
 - Read dbt YAML files or codebooks.
 - Connect to PostgreSQL or other databases.
 - Check rules across rows, such as whether a credit raises the account balance.
+- Offer a web page where people try it without installing anything: they upload a SQLite database and its description files, and the check runs in their browser, so the data never leaves their computer.
 - Run on its own when the data or the descriptions change (for example in CI), instead of only when someone types the command.
 - Grow into an open-source AI agent you point at a database. It detects descriptions that the data contradicts. It corrects the ones the data proves, such as a date format, and sends the ones it cannot prove, such as what R means, to a person, with the query as evidence.
