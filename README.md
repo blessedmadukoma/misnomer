@@ -1,0 +1,35 @@
+# Misnomer: Definition Check Tool
+
+## What it does
+
+A tool you point at a database and its descriptions. For each description, it prints what the description says, what the data shows, and the SQL query it ran to get that evidence, so anyone can paste the query into their own database and get the same result.
+
+## What you give it
+
+- A SQLite database.
+- The files that describe it, in BIRD's description CSV format.
+
+## How to run it
+
+```bash
+misnomer --db examples/shop.sqlite --descriptions examples/descriptions/
+```
+
+## Expected output
+
+```text
+orders.status
+  description says:  P = paid, S = shipped
+  data shows:        three distinct values: P, S, R
+  query:             SELECT status, COUNT(*) FROM orders GROUP BY status;
+```
+
+## Roadmap
+
+Version 0 does not yet:
+
+- Read dbt YAML files or codebooks.
+- Connect to PostgreSQL or other databases.
+- Check rules across rows, such as whether a credit raises the account balance.
+- Run on its own when the data or the descriptions change (for example in CI), instead of only when someone types the command.
+- Grow into an open-source AI agent you point at a database. It detects descriptions that the data contradicts. It corrects the ones the data proves, such as a date format, and sends the ones it cannot prove, such as what R means, to a person, with the query as evidence.
