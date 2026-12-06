@@ -8,10 +8,10 @@ A tool you point at a database and the definitions that explain it. For each def
 
 A definition is anything that tells a person or an AI agent what the data means. Descriptions of columns and codes are only the first kind. A semantic layer also holds:
 
-- Metrics, such as "revenue is the sum of amount, without refunds". The check: do the formula and its filters match the text?
-- Joins, such as which key links orders to customers. The check: does the join drop or duplicate rows?
-- Business rules, such as "an active customer ordered in the last 90 days". The check: does the stored logic use the same rule?
-- Saved queries and synonyms that an agent reuses. The check: do they still return what their names say?
+- **Metrics**, such as "revenue is the sum of amount, without refunds". The check: do the formula and its filters match the text?
+- **Joins**, such as which key links orders to customers. The check: does the join drop or duplicate rows?
+- **Business rules**, such as "an active customer ordered in the last 90 days". The check: does the stored logic use the same rule?
+- **Saved queries and synonyms** that an agent reuses. The check: do they still return what their names say?
 
 Version 0 reads descriptions only. The roadmap adds the other kinds.
 
