@@ -2,7 +2,18 @@
 
 ## What it does
 
-A tool you point at a database and its descriptions. For each description, it prints what the description says, what the data shows, and the SQL query it ran to get that evidence, so anyone can paste the query into their own database and get the same result.
+A tool you point at a database and the definitions that explain it. For each definition, it prints what the definition says, what the data shows, and the SQL query it ran to get that evidence, so anyone can paste the query into their own database and get the same result.
+
+## What counts as a definition
+
+A definition is anything that tells a person or an AI agent what the data means. Descriptions of columns and codes are only the first kind. A semantic layer also holds:
+
+- Metrics, such as "revenue is the sum of amount, without refunds". The check: do the formula and its filters match the text?
+- Joins, such as which key links orders to customers. The check: does the join drop or duplicate rows?
+- Business rules, such as "an active customer ordered in the last 90 days". The check: does the stored logic use the same rule?
+- Saved queries and synonyms that an agent reuses. The check: do they still return what their names say?
+
+Version 0 reads descriptions only. The roadmap adds the other kinds.
 
 ## What you give it
 
@@ -29,9 +40,10 @@ orders.status
 Version 0 does not yet:
 
 - Read dbt YAML files or codebooks.
+- Check metrics, joins, business rules and saved queries, starting with a dbt project that has metrics.
 - Connect to PostgreSQL or other databases.
 - Check rules across rows, such as whether a credit raises the account balance.
 - Offer a web page where people try it without installing anything: they upload a SQLite database and its description files, and the check runs in their browser, so the data never leaves their computer.
 - Run on its own when the data or the descriptions change (for example in CI), instead of only when someone types the command.
-- Grow into an open-source AI agent you point at a database. It detects descriptions that the data contradicts. It corrects the ones the data proves, such as a date format, and sends the ones it cannot prove, such as what R means, to a person, with the query as evidence.
-- Work with AI agents (for example as an MCP tool), so an agent can check a description before it relies on it, and so Misnomer can be measured on benchmarks such as BIRD: the same agent with the original descriptions, with Misnomer's flags, and with the fixed descriptions.
+- Grow into an open-source AI agent you point at a database. It detects definitions that the data contradicts. It corrects the ones the data proves, such as a date format, and sends the ones it cannot prove, such as what R means, to a person, with the query as evidence.
+- Work with AI agents (for example as an MCP tool), so an agent can check a definition before it relies on it, and so Misnomer can be measured on benchmarks such as BIRD: the same agent with the original descriptions, with Misnomer's flags, and with the fixed descriptions.
