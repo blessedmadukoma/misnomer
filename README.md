@@ -30,9 +30,10 @@ misnomer --db examples/shop.sqlite --descriptions examples/descriptions/
 
 ```text
 orders.status
-  description says:  P = paid, S = shipped
-  data shows:        three distinct values: P, S, R
-  query:             SELECT status, COUNT(*) FROM orders GROUP BY status;
+  description says:         P = paid, S = shipped
+  data shows:               3 distinct values: P, R, S
+  missing from description: R
+  query:                    SELECT status, COUNT(*) FROM orders GROUP BY status
 ```
 
 ## Roadmap
