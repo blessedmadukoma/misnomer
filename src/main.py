@@ -6,19 +6,6 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-"""
-TODO:
-    The changes for step 7 are already in your to-do:
-
-    Add the --db and --descriptions arguments.
-    Loop over every CSV in the folder, and use the file name as the table name.
-    Check every row that has a value_description with quoted codes.
-    Parse the code at the start of each line, in single or double quotes.
-    Put the table and column names in double quotes in the SQL. The order table needs this, because order is a SQL keyword.
-    Report NULLs and whitespace values separately, and show ' ' with its quotes so that you can see it.
-
-"""
-
 
 def read_file(fpath: Path) -> list[list[str]]:
     with open(fpath, newline="", encoding="utf-8") as file:
