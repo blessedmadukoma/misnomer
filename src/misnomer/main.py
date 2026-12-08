@@ -87,8 +87,12 @@ def main(argv: list[str] | None = None) -> None:
 
             if len(codes) > 0:
                 query = f'SELECT "{column_name}", COUNT(*) FROM "{table_name}" GROUP BY "{column_name}"'
-                with dbconn(db_path) as conn:
-                    db_rows = conn.execute(query).fetchall()
+                try:
+                    with dbconn(db_path) as conn:
+                        db_rows = conn.execute(query).fetchall()
+                except sqlite3.OperationalError as err:
+                    print(f"cannot query: {err}")
+                    continue
 
                 db_counts: dict[str, int] = {}
                 null_count: int | None = None
