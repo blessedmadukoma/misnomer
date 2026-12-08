@@ -11,3 +11,13 @@ def test_extract_quoted_codes() -> None:
     """
     response = extract_quoted_codes(words)
     assert response == ["PRIJEM", "PREVOD Z UCTU", "A"]
+
+
+def test_extracted_quotes_2() -> None:
+    words = """
+    "OWNER" : "USER" : "DISPONENT"
+    commonsense evidence:
+    the account can only have the right to issue permanent orders or apply for loans
+    """
+    response = extract_quoted_codes(words)
+    assert response == ["OWNER", "USER", "DISPONENT"]

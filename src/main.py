@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 import re
 import sqlite3
 from collections.abc import Generator
@@ -8,7 +9,7 @@ from pathlib import Path
 
 
 def read_file(fpath: Path) -> list[list[str]]:
-    with open(fpath, newline="", encoding="utf-8") as file:
+    with open(fpath, newline="", encoding="utf-8-sig") as file:
         return list(csv.reader(file))
 
 
@@ -27,59 +28,38 @@ TABLE_NAME = "orders"
 
 
 def extract_quoted_codes(description: str) -> list[str]:
-    pattern = r'^\s*(["\'])(.*?)\1'
-    return [
-        match.group(2)
-        for match in re.finditer(pattern, description.strip(), flags=re.MULTILINE)
-    ]
+    quote_pattern = re.compile(r'(["\'])(.*?)\1')
+    results: list[str] = []
 
+    for line in description.splitlines():
+        if line.lstrip().startswith(('"', "'")):
+            results.extend(match.group(2) for match in quote_pattern.finditer(line))
 
-# def example() -> tuple[str, str, list[str], list[str], str]:
-#     orders_file_path = Path("./examples/descriptions/" + TABLE_NAME + ".csv")
-#     reader = read_file(orders_file_path)
-#     column_name = ""
-#     value_description = ""
-#     for csv_row in reader[1:]:
-#         column_name = csv_row[0]
-#         value_description = csv_row[4]
-
-#     orders_db_path = Path("./examples/shop.sqlite")
-#     query = "SELECT status, COUNT(*) FROM orders GROUP BY status"
-#     with dbconn(orders_db_path) as conn:
-#         rows = conn.execute(query).fetchall()
-
-#     data_codes = set()
-#     for db_row in rows:
-#         data_codes.add(db_row["status"])
-
-#     description_codes = set()
-#     description_codes_split = value_description.split(",")
-#     for split_code in description_codes_split:
-#         desc_code = split_code.split("=")[0]
-#         description_codes.add(desc_code.strip())
-
-#     missing_from_description = data_codes - description_codes
-
-#     return (
-#         column_name,
-#         value_description,
-#         sorted(missing_from_description),
-#         sorted(data_codes),
-#         query,
-#     )
+    return results
 
 
 def main() -> None:
-    words = """
-    "PRIJEM" stands for credit
-    "PREVOD Z UCTU" :collection from another bank
-    'A' stands for contract finished, no problems;
-    Unit："USD"
-    each bank has unique two-letter code
-    """
+    csv_folder_path = Path(
+        os.environ.get("MISNOMER_DESCRIPTIONS", "examples/descriptions")
+    )
+    for csv_file in csv_folder_path.glob("*.csv"):
+        table_name = csv_file.stem
+        file_content = read_file(csv_file)
+        # header = file_content[0]
+        # print(header)
 
-    codes = extract_quoted_codes(words)
-    print(json.dumps(codes))
+        column_name = ""
+        codes = []
+        for rows in file_content[1:]:
+            column_name = rows[0]
+            value_description = rows[4]
+
+            codes = extract_quoted_codes(value_description)
+
+            if len(codes) > 0:
+                print(
+                    f"Table name: {table_name}, column: {column_name}, codes: {json.dumps(codes)}"
+                )
 
 
 if __name__ == "__main__":
