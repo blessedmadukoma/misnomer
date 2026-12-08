@@ -41,10 +41,10 @@ orders.status
 Version 0 does not yet:
 
 - Read dbt YAML files or codebooks.
+- Run on its own when the data or the descriptions change (for example in CI), instead of only when someone types the command.
 - Check metrics, joins, business rules and saved queries, starting with a dbt project that has metrics.
 - Connect to PostgreSQL or other databases.
 - Check rules across rows, such as whether a credit raises the account balance.
 - Offer a web page where people try it without installing anything: they upload a SQLite database and its description files, and the check runs in their browser, so the data never leaves their computer.
-- Run on its own when the data or the descriptions change (for example in CI), instead of only when someone types the command.
 - Grow into an open-source AI agent you point at a database. It detects definitions that the data contradicts. It corrects the ones the data proves, such as a date format, and sends the ones it cannot prove, such as what R means, to a person, with the query as evidence.
 - Work with AI agents (for example as an MCP tool), so an agent can check a definition before it relies on it, and so Misnomer can be measured on benchmarks such as BIRD: the same agent with the original descriptions, with Misnomer's flags, and with the fixed descriptions.
