@@ -1,4 +1,4 @@
-from src.main import extract_quoted_codes
+from misnomer.main import extract_quoted_codes
 
 
 def test_extract_quoted_codes() -> None:

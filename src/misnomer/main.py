@@ -1,3 +1,4 @@
+import argparse
 import csv
 import os
 import re
@@ -25,9 +26,6 @@ def dbconn(db_path: Path) -> Generator[sqlite3.Connection]:
         conn.close()
 
 
-TABLE_NAME = "orders"
-
-
 def extract_quoted_codes(description: str) -> list[str]:
     quote_pattern = re.compile(r'(["\'])(.*?)\1')
     results: list[str] = []
@@ -39,13 +37,41 @@ def extract_quoted_codes(description: str) -> list[str]:
     return results
 
 
-def main() -> None:
-    csv_folder_path = Path(
-        os.environ.get("MISNOMER_DESCRIPTIONS", "examples/descriptions")
-    )
-    bird_dev_db_path = Path(os.environ.get("MISNOMER_DB", "examples/shop.sqlite"))
+def main(argv: list[str] | None = None) -> None:
+    load_dotenv()
 
-    for csv_file in csv_folder_path.glob("*.csv"):
+    parser = argparse.ArgumentParser(
+        prog="misnomer",
+        description="Checks the definitions of a database against its data.",
+    )
+    parser.add_argument(
+        "--db",
+        default=Path(os.environ.get("MISNOMER_DB", "examples/shop.sqlite")),
+        type=Path,
+        help="Path to the SQLite database file",
+    )
+    parser.add_argument(
+        "--descriptions",
+        default=Path(os.environ.get("MISNOMER_DESCRIPTIONS", "examples/descriptions")),
+        type=Path,
+        help="Path to the folder containing table description CSVs",
+    )
+    args = parser.parse_args(argv)
+
+    db_path: Path = args.db
+    descriptions_path: Path = args.descriptions
+
+    if not db_path.is_file():
+        parser.error(f"Database file not found: {db_path}")
+
+    if not descriptions_path.is_dir():
+        parser.error(f"Descriptions directory not found: {descriptions_path}")
+
+    csv_files = sorted(descriptions_path.glob("*.csv"))
+    if not csv_files:
+        parser.error(f"No .csv files found in directory: {descriptions_path}")
+
+    for csv_file in csv_files:
         table_name = csv_file.stem
         file_content = read_file(csv_file)
         # header = file_content[0]
@@ -61,7 +87,7 @@ def main() -> None:
 
             if len(codes) > 0:
                 query = f'SELECT "{column_name}", COUNT(*) FROM "{table_name}" GROUP BY "{column_name}"'
-                with dbconn(bird_dev_db_path) as conn:
+                with dbconn(db_path) as conn:
                     db_rows = conn.execute(query).fetchall()
 
                 db_counts: dict[str, int] = {}
@@ -93,5 +119,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    load_dotenv()
     main()
