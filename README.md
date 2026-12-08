@@ -23,17 +23,17 @@ Version 0 reads descriptions only. The roadmap adds the other kinds.
 ## How to run it
 
 ```bash
-misnomer --db examples/shop.sqlite --descriptions examples/descriptions/
+uv run misnomer --db examples/shop.sqlite --descriptions examples/descriptions/
 ```
 
 ## Expected output
 
 ```text
-orders.status
-  description says:         P = paid, S = shipped
-  data shows:               3 distinct values: P, R, S
-  missing from description: R
-  query:                    SELECT status, COUNT(*) FROM orders GROUP BY status
+====== Table: orders ======
+------ Column: status ---
+Query: SELECT "status", COUNT(*) FROM "orders" GROUP BY "status"
+Flags: [('R', 1)]
+Notes: []
 ```
 
 ## Roadmap
