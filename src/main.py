@@ -53,37 +53,34 @@ def main() -> None:
 
         column_name = ""
         codes = []
-        for csv_rows in file_content[1:]:
-            column_name = csv_rows[0]
-            value_description = csv_rows[4]
+        for csv_row in file_content[1:]:
+            column_name = csv_row[0]
+            value_description = csv_row[4]
 
             codes = extract_quoted_codes(value_description)
 
             if len(codes) > 0:
-                # for each column with codes
                 query = f'SELECT "{column_name}", COUNT(*) FROM "{table_name}" GROUP BY "{column_name}"'
                 with dbconn(bird_dev_db_path) as conn:
-                    rows = conn.execute(query).fetchall()
+                    db_rows = conn.execute(query).fetchall()
 
                 db_counts: dict[str, int] = {}
                 null_count: int | None = None
 
-                for val, count in rows:
+                for db_row in db_rows:
+                    val, count = db_row[0], int(db_row[1])
                     if val is None:
-                        null_count = int(count)
+                        null_count = count
                     else:
-                        db_counts[str(val)] = int(count)
+                        db_counts[str(val)] = count
 
                 valid_codes = set(codes)
 
-                # Flags: values in the DB data that are NOT in valid_codes (with row count)
                 flags = [
                     (val, count)
                     for val, count in db_counts.items()
                     if val not in valid_codes
                 ]
-
-                # Notes: valid codes that do NOT appear in the DB data
                 notes = [code for code in codes if code not in db_counts]
 
                 print(f"====== Table: {table_name} ======")
