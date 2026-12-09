@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Misnomer: check a database's descriptions against its data</title>
-<meta name="description" content="Misnomer reads the files that describe a database, runs one query for each description, and prints what the description says, what the data shows and the SQL it ran.">
-<meta property="og:title" content="Misnomer: check a database's descriptions against its data">
-<meta property="og:description" content="Misnomer prints what a description says, what the data shows and the SQL it ran, so anyone can check the result.">
+<title>Misnomer: check a database's definitions against its data</title>
+<meta name="description" content="Misnomer checks the definitions that people and AI agents rely on against the data. Version 0.1.0 checks the codes in column descriptions against a SQLite database and prints the SQL behind each result.">
+<meta property="og:title" content="Misnomer: check a database's definitions against its data">
+<meta property="og:description" content="Misnomer checks the definitions that people and AI agents rely on against the data, and prints the SQL behind each result.">
 <meta property="og:url" content="https://misnomer.mblessed.space">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
@@ -21,9 +21,13 @@
     --muted: #5b6372;
     --rule: #d6dae1;
     --wash: #eceef2;
+    --dot: #c6ccd6;
     --flag: #c3302a;
     --listed: #2c7a68;
-    --link: #1b2433;
+    --planned: #6a55c2;
+    --term-bg: #151b26;
+    --term-ink: #dfe4ec;
+    --term-muted: #8590a3;
     --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   }
@@ -34,20 +38,18 @@
       --ink: #e5e8ee;
       --muted: #9aa2b1;
       --rule: #2a313c;
-      --wash: #171c25;
+      --wash: #161b24;
+      --dot: #2c3441;
       --flag: #ff6f61;
       --listed: #5cc3a8;
-      --link: #e5e8ee;
+      --planned: #a897f5;
+      --term-bg: #0b0f15;
     }
   }
 
   *, *::before, *::after { box-sizing: border-box; }
 
-  html {
-    background: var(--paper);
-    color: var(--ink);
-    -webkit-text-size-adjust: 100%;
-  }
+  html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; }
 
   body {
     margin: 0;
@@ -57,9 +59,9 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
   a:hover { text-decoration-thickness: 2px; }
-  a:focus-visible, .button:focus-visible {
+  a:focus-visible, button:focus-visible {
     outline: 2px solid var(--flag);
     outline-offset: 3px;
     border-radius: 2px;
@@ -67,10 +69,7 @@
 
   code, pre, .mono { font-family: var(--mono); font-size: 0.875rem; }
 
-  .wrap {
-    width: min(100% - 2.5rem, 68rem);
-    margin-inline: auto;
-  }
+  .wrap { width: min(100% - 2.5rem, 62rem); margin-inline: auto; }
 
   /* Header */
   .masthead {
@@ -81,35 +80,24 @@
     padding-block: 1.5rem;
     border-bottom: 1px solid var(--rule);
   }
-  .wordmark {
-    font-family: var(--mono);
-    font-weight: 500;
-    font-size: 1.125rem;
-    color: var(--ink);
-    text-decoration: none;
-  }
+  .wordmark { font-family: var(--mono); font-weight: 500; font-size: 1.125rem; text-decoration: none; }
   .masthead nav { display: flex; gap: 1.25rem; font-size: 0.9375rem; }
 
   /* Hero */
-  .hero {
-    display: grid;
-    gap: 3rem;
-    padding-block: 4.5rem 4rem;
-    align-items: start;
-  }
-  @media (min-width: 60rem) {
-    .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4rem; padding-block: 6rem 5rem; }
+  .hero { display: grid; gap: 3rem; padding-block: 4.5rem 4rem; align-items: start; }
+  .hero > * { min-width: 0; }
+  @media (min-width: 58rem) {
+    .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3.5rem; padding-block: 5.5rem 4.5rem; }
   }
   .hero h1 {
     margin: 0 0 1.25rem;
-    font-size: clamp(2.1rem, 1.3rem + 3vw, 3.15rem);
+    font-size: clamp(2.1rem, 1.3rem + 3vw, 3rem);
     line-height: 1.08;
     font-weight: 600;
     letter-spacing: -0.022em;
-    max-width: 15ch;
   }
-  .lede { margin: 0 0 2rem; max-width: 34rem; font-size: 1.125rem; color: var(--muted); }
-  .hero > *, .section-grid > * { min-width: 0; }
+  .lede { margin: 0 0 1rem; font-size: 1.0625rem; color: var(--muted); }
+  .lede-now { margin: 0 0 2rem; padding-left: 0.9rem; border-left: 2px solid var(--listed); font-size: 1.0625rem; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
   .button {
     display: inline-block;
@@ -125,19 +113,11 @@
 
   /* The specimen: a description beside the data it describes */
   .specimen { margin: 0; }
-  .sheet {
-    border: 1px solid var(--rule);
-    border-radius: 3px;
-    background: var(--paper);
-  }
+  .sheet { border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); }
   .columns { display: grid; grid-template-columns: 1fr 1fr; }
   .column { padding: 1.25rem 1.25rem 1.5rem; }
   .column + .column { border-left: 1px solid var(--rule); }
-  .column h2 {
-    margin: 0 0 0.15rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
+  .column-title { margin: 0 0 0.15rem; font-size: 0.9375rem; font-weight: 600; }
   .source { margin: 0 0 1.1rem; font-size: 0.8125rem; color: var(--muted); }
   .values { list-style: none; margin: 0; padding: 0; }
   .values li {
@@ -155,32 +135,24 @@
   .code-listed { color: var(--listed); font-weight: 500; }
   .code-flagged { color: var(--flag); font-weight: 500; position: relative; }
 
-  /* The one moving part: a spell-check underline drawn under the value
-     that the description does not list. */
+  /* A spell-check underline under a value that the description does not list. */
   .code-flagged::after {
     content: "";
     position: absolute;
-    left: -0.15em;
-    right: -0.15em;
+    left: -0.2em;
+    right: -0.2em;
     bottom: -0.5em;
     height: 0.45em;
     background: var(--flag);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M0 3 Q2 0 4 3 T8 3' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 0.5em 100%;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M0 3 Q2 0 4 3 T8 3' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 0.5em 100%;
-    clip-path: inset(0 0 0 0);
-    animation: draw 700ms cubic-bezier(0.3, 0.7, 0.2, 1) 900ms both;
+    animation: draw 700ms cubic-bezier(0.3, 0.7, 0.2, 1) 600ms both;
   }
   @keyframes draw {
     from { clip-path: inset(0 100% 0 0); }
     to { clip-path: inset(0 0 0 0); }
   }
-  .flag-note {
-    display: block;
-    margin-top: 0.55rem;
-    font-family: var(--sans);
-    font-size: 0.8125rem;
-    color: var(--flag);
-  }
+  .flag-note { display: block; margin-top: 0.55rem; font-family: var(--sans); font-size: 0.8125rem; color: var(--flag); }
   .query {
     margin: 0;
     padding: 0.9rem 1.25rem;
@@ -190,51 +162,37 @@
     white-space: pre;
     font-size: 0.8125rem;
   }
-  .specimen figcaption { margin-top: 0.85rem; font-size: 0.875rem; color: var(--muted); max-width: 36rem; }
+  .specimen figcaption { margin-top: 0.85rem; font-size: 0.875rem; color: var(--muted); }
 
   @media (max-width: 30rem) {
     .columns { grid-template-columns: 1fr; }
     .column + .column { border-left: 0; border-top: 1px solid var(--rule); }
   }
 
-  /* Body sections */
-  main section {
-    padding-block: 3.5rem;
-    border-top: 1px solid var(--rule);
+  /* Body sections: heading on the left, content out to the right edge */
+  main section { padding-block: 3.5rem; border-top: 1px solid var(--rule); }
+  .section-grid { display: grid; gap: 1rem 3rem; }
+  .section-grid > * { min-width: 0; }
+  @media (min-width: 58rem) {
+    .section-grid { grid-template-columns: 12.5rem minmax(0, 1fr); }
   }
-  .section-grid { display: grid; gap: 1rem 4rem; }
-  @media (min-width: 60rem) {
-    .section-grid { grid-template-columns: 15rem minmax(0, 1fr); }
-  }
-  main h2 {
-    margin: 0;
-    font-size: 1.375rem;
-    line-height: 1.25;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .prose { max-width: 40rem; }
+  main h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
   .prose p { margin: 0 0 1rem; }
   .prose p:last-child { margin-bottom: 0; }
   .prose code { font-size: 0.875em; }
 
-  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; max-width: 40rem; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
   .steps li {
     counter-increment: step;
     display: grid;
-    grid-template-columns: 2rem 1fr;
-    gap: 0.25rem;
+    grid-template-columns: 1.75rem 1fr;
     padding-block: 0.8rem;
     border-top: 1px solid var(--rule);
   }
   .steps li:first-child { border-top: 0; padding-top: 0; }
-  .steps li::before {
-    content: counter(step);
-    font-family: var(--mono);
-    color: var(--muted);
-  }
+  .steps li::before { content: counter(step); font-family: var(--mono); color: var(--muted); }
 
-  .terms { margin: 1.75rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem 1.5rem; max-width: 40rem; }
+  .terms { margin: 1.75rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem 1.5rem; }
   .terms dt { font-family: var(--mono); font-size: 0.9375rem; font-weight: 500; }
   .terms dd { margin: 0; }
 
@@ -246,30 +204,186 @@
     background: var(--wash);
     overflow-x: auto;
     line-height: 1.55;
-    max-width: 48rem;
   }
   .label { margin: 1.5rem 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
   .label:first-child { margin-top: 0; }
 
-  .table-scroll { overflow-x: auto; max-width: 48rem; }
+  .table-scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
   th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.9rem 0.55rem 0; border-bottom: 1px solid var(--rule); }
   th { font-family: var(--mono); font-weight: 500; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
   td { font-family: var(--mono); }
 
-  .plain-list { margin: 0; padding-left: 1.1rem; max-width: 40rem; }
+  .plain-list { margin: 0; padding-left: 1.1rem; }
   .plain-list li { margin-bottom: 0.45rem; }
 
-  footer {
-    padding-block: 2rem 3rem;
-    border-top: 1px solid var(--rule);
-    font-size: 0.9375rem;
-    color: var(--muted);
+  /* Walk-through: a terminal on the left, the evidence on the right */
+  .demo-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; margin-bottom: 1.5rem; }
+  .legend { margin: 0; display: inline-flex; gap: 1rem; font-size: 0.875rem; color: var(--muted); }
+  .legend span::before {
+    content: "";
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    vertical-align: 0.05em;
   }
+  .legend .is-today::before { background: var(--listed); }
+  .legend .is-planned::before { border: 1.5px dashed var(--planned); }
+
+  .stage {
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background-color: var(--wash);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+    padding: 1.25rem;
+  }
+  .stage-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.25rem; }
+  .step-count { margin: 0 0 0.35rem; display: flex; align-items: center; gap: 0.6rem; font-family: var(--mono); font-size: 0.8125rem; color: var(--muted); }
+  .status { padding: 0.05rem 0.45rem; border-radius: 3px; font-family: var(--sans); font-size: 0.75rem; font-weight: 500; }
+  .status.is-today { color: var(--listed); border: 1px solid var(--listed); }
+  .status.is-planned { color: var(--planned); border: 1px dashed var(--planned); }
+  .step-title { margin: 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+  .segments { display: flex; gap: 0.3rem; }
+  .segments button {
+    width: 2.1rem;
+    height: 1.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    position: relative;
+  }
+  .segments button::before,
+  .segments button::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(50% - 1.5px);
+    height: 3px;
+    border-radius: 2px;
+  }
+  .segments button::before { right: 0; background: var(--rule); }
+  .segments button::after { width: var(--fill, 0%); background: var(--ink); }
+  .segments button.is-planned::before { background: none; border-top: 2px dashed var(--planned); height: 0; top: calc(50% - 1px); opacity: 0.6; }
+
+  .stage-body { display: grid; gap: 1.25rem; }
+  .stage-body > * { min-width: 0; }
+  @media (min-width: 52rem) {
+    .stage-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; height: 22rem; }
+    .terminal { height: 22rem; }
+  }
+
+  .terminal {
+    display: flex;
+    flex-direction: column;
+    border-radius: 4px;
+    background: var(--term-bg);
+    color: var(--term-ink);
+    overflow: hidden;
+    min-height: 16rem;
+  }
+  .terminal-bar {
+    padding: 0.5rem 0.9rem;
+    border-bottom: 1px solid #2a3240;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--term-muted);
+  }
+  .terminal pre {
+    margin: 0;
+    padding: 0.9rem;
+    flex: 1;
+    overflow-x: auto;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .t-prompt { color: var(--term-muted); }
+  .t-flag { color: #ff8a7d; }
+  .t-plan { color: #b8a9ff; }
+  .caret { display: inline-block; width: 0.55em; height: 1em; vertical-align: -0.15em; background: var(--term-ink); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .board { display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+  .card {
+    position: relative;
+    padding: 0.9rem 1rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--paper);
+    animation: card-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .card + .card { animation-delay: 220ms; }
+  @media (min-width: 52rem) {
+    /* A dashed lead from the terminal to each card. */
+    .card::before {
+      content: "";
+      position: absolute;
+      right: 100%;
+      top: 1.3rem;
+      width: 2.6rem;
+      border-top: 1px dashed var(--muted);
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      left: -0.28rem;
+      top: 1.05rem;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+    .card.is-planned::after { background: var(--planned); }
+  }
+  .card.is-planned { border-style: dashed; border-color: var(--planned); }
+  @keyframes card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card .card-name { margin: 0 0 0.6rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+  .card-title { margin: 0 0 0.5rem; font-weight: 600; }
+  .card p { margin: 0 0 0.5rem; font-size: 0.9375rem; }
+  .card p:last-child { margin-bottom: 0; }
+  .card .rows { list-style: none; margin: 0; padding: 0; }
+  .card .rows li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.3rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.875rem;
+  }
+  .card .rows li:first-child { border-top: 0; }
+  .card .rows .note { color: var(--muted); font-size: 0.8125rem; text-align: right; }
+  .card code { font-size: 0.8125rem; white-space: nowrap; }
+  .card pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 0.8125rem; }
+  .board .step-text { margin: 0; font-size: 0.9375rem; color: var(--muted); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.25rem; }
+  .controls button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 500 0.875rem var(--sans);
+    cursor: pointer;
+  }
+  .controls button:hover { border-color: var(--ink); }
+  .controls .play { min-width: 5.5rem; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .controls svg { width: 0.7rem; height: 0.7rem; fill: currentColor; }
+
+  footer { padding-block: 2rem 3rem; border-top: 1px solid var(--rule); font-size: 0.9375rem; color: var(--muted); }
   footer p { margin: 0; }
 
   @media (prefers-reduced-motion: reduce) {
-    .code-flagged::after { animation: none; }
+    .code-flagged::after, .card, .caret { animation: none; }
   }
 </style>
 </head>
@@ -285,8 +399,9 @@
 
   <div class="hero">
     <div>
-      <h1>Check a database's descriptions against its data</h1>
-      <p class="lede">Misnomer reads the files that describe a database and runs one query for each description. It prints what the description says, what the data shows and the SQL it ran, so you can run the same query on your own copy and get the same result.</p>
+      <h1>Check a database's definitions against its data</h1>
+      <p class="lede">Misnomer is meant to check every definition that people and AI agents rely on, such as column descriptions, metrics, joins and business rules, against the data. It will fix what the data proves, and send what the data cannot prove to a person, with the SQL query as evidence.</p>
+      <p class="lede-now">Version 0.1.0 does the first part: it checks the codes that column descriptions list against the values in a SQLite database, and prints the query behind each result.</p>
       <div class="actions">
         <a class="button" href="https://github.com/blessedmadukoma/misnomer">View the code on GitHub</a>
         <span class="version">Version 0.1.0, for SQLite</span>
@@ -297,7 +412,7 @@
       <div class="sheet">
         <div class="columns">
           <div class="column">
-            <h2>The description says</h2>
+            <p class="column-title">The description says</p>
             <p class="source mono">orders.csv, column status</p>
             <ul class="values">
               <li><span class="code-listed">P</span><span class="meaning">paid</span></li>
@@ -305,7 +420,7 @@
             </ul>
           </div>
           <div class="column">
-            <h2>The data shows</h2>
+            <p class="column-title">The data shows</p>
             <p class="source mono">shop.sqlite, table orders</p>
             <ul class="values">
               <li><span class="code-listed">P</span><span class="count">2 rows</span></li>
@@ -335,9 +450,43 @@
     </div>
   </section>
 
+  <section aria-labelledby="walkthrough">
+    <div class="demo-head">
+      <h2 id="walkthrough">How it is meant to work</h2>
+      <p class="legend"><span class="is-today">Works today</span><span class="is-planned">Planned</span></p>
+    </div>
+
+    <div class="stage" id="stage" aria-roledescription="walk-through" aria-label="Walk-through of a Misnomer run">
+      <div class="stage-top">
+        <div>
+          <p class="step-count"><span id="step-count">Step 1 of 6</span><span class="status is-today" id="step-status">Works today</span></p>
+          <h3 class="step-title" id="step-title">Point it at a database and its definitions</h3>
+        </div>
+        <div class="segments" id="segments" role="group" aria-label="Choose a step"></div>
+      </div>
+
+      <div class="stage-body">
+        <div class="terminal">
+          <div class="terminal-bar">~/shop</div>
+          <pre id="term"></pre>
+        </div>
+        <div class="board" id="board" aria-live="polite"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="play" id="play" aria-label="Play the walk-through">
+          <svg viewBox="0 0 12 12" aria-hidden="true" id="play-icon"><path d="M2.5 1.2 L10.5 6 L2.5 10.8 Z"/></svg>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" id="prev">Back</button>
+        <button type="button" id="next">Next</button>
+      </div>
+    </div>
+  </section>
+
   <section aria-labelledby="how">
     <div class="section-grid">
-      <h2 id="how">How it works</h2>
+      <h2 id="how">What version 0.1.0 does</h2>
       <div>
         <ol class="steps">
           <li><span>It reads each description file. The file name gives the table: <code>orders.csv</code> describes <code>orders</code>.</span></li>
@@ -387,15 +536,16 @@ Notes: []</code></pre>
     </div>
   </section>
 
-  <section aria-labelledby="next">
+  <section aria-labelledby="planned">
     <div class="section-grid">
-      <h2 id="next">Not in version 0 yet</h2>
+      <h2 id="planned">Planned</h2>
       <ul class="plain-list">
-        <li>Read dbt YAML files and codebooks.</li>
-        <li>Run in CI when the data or the descriptions change.</li>
+        <li>Fix what the data proves, such as a date format, and send what it cannot prove, such as what a code means, to a person with the query as evidence.</li>
         <li>Check metrics, joins, business rules and saved queries.</li>
-        <li>Connect to PostgreSQL and other databases.</li>
         <li>Check rules across rows, such as whether a credit raises the account balance.</li>
+        <li>Read dbt YAML files and codebooks.</li>
+        <li>Connect to PostgreSQL and other databases.</li>
+        <li>Run in CI when the data or the descriptions change.</li>
         <li>Run in the browser, so you can try it without installing anything and your data stays on your computer.</li>
         <li>Work as a tool that an AI agent calls before it relies on a definition, for example over MCP.</li>
       </ul>
@@ -408,5 +558,226 @@ Notes: []</code></pre>
     <p>Misnomer is built by <a href="https://mblessed.space">Blessed Madukoma</a>. The source and the roadmap are on <a href="https://github.com/blessedmadukoma/misnomer">GitHub</a>.</p>
   </footer>
 </div>
+
+<script>
+(() => {
+  const CMD = "misnomer --db shop.sqlite --descriptions descriptions/";
+  const QUERY = 'SELECT "status", COUNT(*) FROM "orders" GROUP BY "status"';
+
+  // Each step: the lines the terminal adds, and the cards on the right.
+  // Steps 1 to 4 show real version 0.1.0 output. Steps 5 and 6 are planned,
+  // so the terminal shows them as comments, not as output.
+  const steps = [
+    {
+      title: "Point it at a database and its definitions",
+      planned: false,
+      text: "You give it two things: the data, and the files that say what the data means.",
+      term: [{ cmd: CMD }],
+      cards: [
+        `<p class="card-name">descriptions/orders.csv</p>
+         <ul class="rows"><li><span>status</span><span class="note">order status</span></li>
+         <li><span>"P": paid</span><span class="note">value description</span></li>
+         <li><span>"S": shipped</span><span class="note"></span></li></ul>`,
+        `<p class="card-name">shop.sqlite</p>
+         <ul class="rows"><li><span>orders</span><span class="note">6 rows</span></li>
+         <li><span>id, status</span><span class="note">columns</span></li></ul>`,
+      ],
+    },
+    {
+      title: "Read what each definition claims",
+      planned: false,
+      text: "It takes the codes that the description lists for each column.",
+      term: [],
+      cards: [
+        `<p class="card-name">descriptions/orders.csv, column status</p>
+         <p class="card-title">The description lists 2 codes</p>
+         <ul class="rows"><li><span class="code-listed">P</span><span class="note">paid</span></li>
+         <li><span class="code-listed">S</span><span class="note">shipped</span></li></ul>`,
+      ],
+    },
+    {
+      title: "Ask the data",
+      planned: false,
+      text: "It runs one query for the column and counts the rows for each value.",
+      term: [
+        { out: "====== Table: orders ======" },
+        { out: "------ Column: status ---" },
+        { out: "Query: " + QUERY },
+      ],
+      cards: [
+        `<p class="card-name">query</p><pre>${QUERY}</pre>`,
+        `<p class="card-name">result</p>
+         <ul class="rows"><li><span>P</span><span class="note">2 rows</span></li>
+         <li><span>S</span><span class="note">3 rows</span></li>
+         <li><span>R</span><span class="note">1 row</span></li></ul>`,
+      ],
+    },
+    {
+      title: "Compare the two",
+      planned: false,
+      text: "R is in the data but not in the description. Every listed code is in the data.",
+      term: [{ out: "Flags: [('R', 1)]", cls: "t-flag" }, { out: "Notes: []" }],
+      cards: [
+        `<p class="card-name">result, orders.status</p>
+         <ul class="rows"><li><span class="code-listed">P, S</span><span class="note">listed and in the data</span></li>
+         <li><span class="code-flagged">R</span><span class="note">1 row, not in the description</span></li>
+         <li><span>none</span><span class="note">listed but not in the data</span></li></ul>`,
+      ],
+    },
+    {
+      title: "Fix what the data proves",
+      planned: true,
+      text: "Some definitions can be settled by the data alone. Misnomer will propose the fix and show the query.",
+      term: [{ out: "# planned: propose a fix when every stored value agrees", cls: "t-plan" }],
+      cards: [
+        `<p class="card-name">example: a date column</p>
+         <p class="card-title">Proposed fix</p>
+         <p>The description says <code>DD/MM/YYYY</code>. Every stored value is <code>YYYY-MM-DD</code>.</p>
+         <p>Change the description to <code>YYYY-MM-DD</code>.</p>`,
+      ],
+    },
+    {
+      title: "Ask a person about what the data cannot prove",
+      planned: true,
+      text: "The data shows that R exists, not what R means. Only the owner of the data can answer that.",
+      term: [{ out: "# planned: send the question to the owner, with the query", cls: "t-plan" }],
+      cards: [
+        `<p class="card-name">to the owner of orders</p>
+         <p class="card-title">What does R mean in orders.status?</p>
+         <p>1 row uses it, and the description does not list it.</p>
+         <pre>${QUERY}</pre>`,
+      ],
+    },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const term = $("term");
+  const board = $("board");
+  const segments = $("segments");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const STEP_MS = 5500;
+
+  let index = 0;
+  let playing = false;
+  let started = 0;
+  let elapsed = 0;
+  let typed = null;
+  let typing = 0;
+
+  steps.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    if (s.planned) b.className = "is-planned";
+    b.setAttribute("aria-label", `Step ${i + 1}: ${s.title}`);
+    b.addEventListener("click", () => go(i));
+    segments.appendChild(b);
+  });
+
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  // The terminal keeps every line up to and including the current step.
+  function drawTerminal() {
+    const lines = [];
+    for (let i = 0; i <= index; i++) {
+      for (const line of steps[i].term) {
+        if (line.cmd !== undefined) {
+          const shown = i === index && typed !== null ? line.cmd.slice(0, typed) : line.cmd;
+          lines.push(`<span class="t-prompt">$ </span>${esc(shown)}`);
+        } else {
+          lines.push(`<span class="${line.cls || ""}">${esc(line.out)}</span>`);
+        }
+      }
+    }
+    term.innerHTML = lines.join("\n") + (playing ? '\n<span class="caret"></span>' : "");
+  }
+
+  function drawStep() {
+    const s = steps[index];
+    $("step-count").textContent = `Step ${index + 1} of ${steps.length}`;
+    const status = $("step-status");
+    status.textContent = s.planned ? "Planned" : "Works today";
+    status.className = "status " + (s.planned ? "is-planned" : "is-today");
+    $("step-title").textContent = s.title;
+    board.innerHTML =
+      s.cards.map((c) => `<div class="card${s.planned ? " is-planned" : ""}">${c}</div>`).join("") +
+      `<p class="step-text">${esc(s.text)}</p>`;
+  }
+
+  function paintSegments(progress) {
+    [...segments.children].forEach((b, i) => {
+      const fill = i < index ? 100 : i === index ? Math.round(progress * 100) : 0;
+      b.style.setProperty("--fill", fill + "%");
+      if (i === index) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    });
+  }
+
+  function typeCommand() {
+    clearInterval(typing);
+    const line = steps[index].term.find((l) => l.cmd !== undefined);
+    if (!line || reduce || !playing) { typed = null; drawTerminal(); return; }
+    typed = 0;
+    drawTerminal();
+    typing = setInterval(() => {
+      typed = Math.min(typed + 2, line.cmd.length);
+      drawTerminal();
+      if (typed >= line.cmd.length) { clearInterval(typing); typed = null; }
+    }, 30);
+  }
+
+  function go(i) {
+    index = (i + steps.length) % steps.length;
+    elapsed = 0;
+    started = performance.now();
+    drawStep();
+    typeCommand();
+    paintSegments(playing ? 0 : 1);
+  }
+
+  function setPlaying(p) {
+    if (p === playing) return;
+    if (p) started = performance.now();
+    else elapsed += performance.now() - started;
+    playing = p;
+    $("play-label").textContent = p ? "Pause" : "Play";
+    $("play").setAttribute("aria-label", p ? "Pause the walk-through" : "Play the walk-through");
+    $("play-icon").innerHTML = p
+      ? '<rect x="2" y="1.5" width="2.8" height="9"/><rect x="7.2" y="1.5" width="2.8" height="9"/>'
+      : '<path d="M2.5 1.2 L10.5 6 L2.5 10.8 Z"/>';
+    drawTerminal();
+  }
+
+  function tick(now) {
+    if (playing) {
+      const progress = Math.min((elapsed + now - started) / STEP_MS, 1);
+      paintSegments(progress);
+      if (progress >= 1) go(index + 1);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  $("play").addEventListener("click", () => {
+    if (!playing && index === steps.length - 1 && elapsed > 0) go(0);
+    setPlaying(!playing);
+  });
+  $("prev").addEventListener("click", () => { setPlaying(false); go(index - 1); });
+  $("next").addEventListener("click", () => { setPlaying(false); go(index + 1); });
+
+  go(0);
+  requestAnimationFrame(tick);
+
+  // Play once the walk-through is in view. With reduced motion, wait for Play.
+  if (!reduce && "IntersectionObserver" in window) {
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        seen.disconnect();
+        setPlaying(true);
+        go(0);
+      }
+    }, { threshold: 0.35 });
+    seen.observe($("stage"));
+  }
+})();
+</script>
 </body>
 </html>
