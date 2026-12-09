@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .ink { fill: #1b2433; }
+    .flag { stroke: #c3302a; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #e5e8ee; }
+      .flag { stroke: #ff6f61; }
+    }
+  </style>
+  <text class="ink" x="16" y="20" text-anchor="middle" font-family="IBM Plex Mono, Menlo, monospace" font-size="20" font-weight="500">m</text>
+  <path class="flag" d="M5 26 q2.75 -3 5.5 0 t5.5 0 t5.5 0 t5.5 0" fill="none" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
