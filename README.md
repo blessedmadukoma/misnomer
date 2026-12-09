@@ -4,6 +4,10 @@
 
 A tool you point at a database and the definitions that explain it. For each definition, it prints what the definition says, what the data shows, and the SQL query it ran to get that evidence, so anyone can paste the query into their own database and get the same result.
 
+![A Misnomer check in six steps: four work in version 0.1.0 and two are planned](docs/walkthrough.gif)
+
+To pause it or go through it step by step, open [misnomer.mblessed.space](https://misnomer.mblessed.space).
+
 ## What counts as a definition
 
 A definition is anything that tells a person or an AI agent what the data means. Descriptions of columns and codes are only the first kind. A semantic layer also holds:
