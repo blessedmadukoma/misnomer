@@ -89,18 +89,17 @@
   .theme-toggle {
     display: inline-grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: 1.875rem;
+    height: 1.875rem;
     padding: 0;
     border: 1px solid var(--rule);
-    border-radius: 3px;
-    background: var(--paper);
-    color: var(--ink);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
     cursor: pointer;
   }
-  .theme-toggle:hover { border-color: var(--ink); }
-  .theme-toggle svg { width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
-  .theme-toggle .icon-moon { fill: currentColor; stroke: none; }
+  .theme-toggle:hover { background: var(--wash); color: var(--ink); }
+  .theme-toggle svg { width: 0.875rem; height: 0.875rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .theme-toggle .icon-sun { display: none; }
   :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
   :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
@@ -446,11 +445,11 @@
   <header class="masthead">
     <a class="wordmark" href="/">misnomer</a>
     <nav aria-label="Links">
-      <a href="https://github.com/blessedmadukoma/misnomer">GitHub</a>
-      <a href="https://mblessed.space">Blessed Madukoma</a>
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode">
-        <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z"/></svg>
-        <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"/></svg>
+      <a href="https://github.com/blessedmadukoma/misnomer" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://mblessed.space" target="_blank" rel="noopener noreferrer">Blessed Madukoma</a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Switch between light and dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
     </nav>
   </header>
@@ -461,7 +460,7 @@
       <p class="lede">Misnomer is meant to check every definition that people and AI agents rely on, such as column descriptions, metrics, joins and business rules, against the data. It will fix what the data proves, and send what the data cannot prove to a person, with the SQL query as evidence.</p>
       <p class="lede-now">Version 0.1.0 does the first part: it checks the codes that column descriptions list against the values in a SQLite database, and prints the query behind each result.</p>
       <div class="actions">
-        <a class="button" href="https://github.com/blessedmadukoma/misnomer">View the code on GitHub</a>
+        <a class="button" href="https://github.com/blessedmadukoma/misnomer" target="_blank" rel="noopener noreferrer">View the code on GitHub</a>
         <span class="version">Version 0.1.0, for SQLite</span>
       </div>
     </div>
@@ -504,7 +503,7 @@ GROUP BY "status"</pre>
       <h2 id="why">A missing code still gives an answer</h2>
       <div class="prose">
         <p>People and AI agents read these descriptions to learn what a code means. When a description leaves a code out, the SQL still runs. It returns an answer, and nothing says that the answer is wrong.</p>
-        <p>BIRD, a popular text-to-SQL benchmark, describes a bank's transaction types but leaves out one of the codes, <code>VYBER</code>. With BIRD's own description, the two models I tested left it out in all 18 runs. <a href="https://mblessed.space/blog/the-data-behind-ai-answers">Read the post</a>.</p>
+        <p>BIRD, a popular text-to-SQL benchmark, describes a bank's transaction types but leaves out one of the codes, <code>VYBER</code>. With BIRD's own description, the two models I tested left it out in all 18 runs. <a href="https://mblessed.space/blog/the-data-behind-ai-answers" target="_blank" rel="noopener noreferrer">Read the post</a>.</p>
       </div>
     </div>
   </section>
@@ -569,7 +568,7 @@ GROUP BY "status"</pre>
     <div class="section-grid">
       <h2 id="run">Run it</h2>
       <div>
-        <p class="label">You need Python 3.12 or later and <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+        <p class="label">You need Python 3.12 or later and <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener noreferrer">uv</a>.</p>
 <pre class="block"><code>git clone https://github.com/blessedmadukoma/misnomer
 cd misnomer
 uv run misnomer --db examples/shop.sqlite --descriptions examples/descriptions/</code></pre>
@@ -614,7 +613,7 @@ Notes: []</code></pre>
 
 <div class="wrap">
   <footer>
-    <p>Misnomer is built by <a href="https://mblessed.space">Blessed Madukoma</a>. The source and the roadmap are on <a href="https://github.com/blessedmadukoma/misnomer">GitHub</a>.</p>
+    <p>Misnomer is built by <a href="https://mblessed.space" target="_blank" rel="noopener noreferrer">Blessed Madukoma</a>. The source and the roadmap are on <a href="https://github.com/blessedmadukoma/misnomer" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   </footer>
 </div>
 
