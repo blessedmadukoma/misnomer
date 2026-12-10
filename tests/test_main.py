@@ -98,6 +98,16 @@ def test_cp1252_file_is_read_and_named(
     assert "Flags: [('B', 1)]" in out
 
 
+def test_short_rows_are_skipped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, descriptions = make_case(tmp_path, ["A", "B"], '"A": a')
+    with open(descriptions / "t.csv", "a", encoding="utf-8") as f:
+        f.write("\nc,c\n")
+    out = run(db, descriptions, capsys)
+    assert "Flags: [('B', 1)]" in out
+
+
 def test_missing_table_is_reported(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

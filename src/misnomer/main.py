@@ -85,6 +85,8 @@ def main(argv: list[str] | None = None) -> None:
         column_name = ""
         codes = []
         for csv_row in file_content[1:]:
+            if len(csv_row) < 5:
+                continue
             column_name = csv_row[0]
             value_description = csv_row[4]
 
