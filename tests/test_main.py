@@ -87,6 +87,17 @@ def test_number_values_match_text_codes(
     assert "Notes: []" in out
 
 
+def test_cp1252_file_is_read_and_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, descriptions = make_case(tmp_path, ["A", "B"], '"A": • a')
+    csv_file = descriptions / "t.csv"
+    csv_file.write_bytes(csv_file.read_text(encoding="utf-8").encode("cp1252"))
+    out = run(db, descriptions, capsys)
+    assert "not UTF-8, read as cp1252: t.csv" in out
+    assert "Flags: [('B', 1)]" in out
+
+
 def test_missing_table_is_reported(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

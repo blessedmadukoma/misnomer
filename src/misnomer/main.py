@@ -11,8 +11,13 @@ from dotenv import load_dotenv
 
 
 def read_file(fpath: Path) -> list[list[str]]:
-    with open(fpath, newline="", encoding="utf-8-sig") as file:
-        return list(csv.reader(file))
+    try:
+        with open(fpath, newline="", encoding="utf-8-sig") as file:
+            return list(csv.reader(file))
+    except UnicodeDecodeError:
+        print(f"not UTF-8, read as cp1252: {fpath.name}")
+        with open(fpath, newline="", encoding="cp1252") as file:
+            return list(csv.reader(file))
 
 
 @contextmanager
