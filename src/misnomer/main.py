@@ -9,6 +9,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+BLANK_CHARS = " \t\n\x0b\x0c\r\xa0"
+SQL_BLANK_CHARS = f"char({', '.join(str(ord(c)) for c in BLANK_CHARS)})"
+
 
 def read_file(fpath: Path) -> list[list[str]]:
     try:
@@ -23,12 +26,18 @@ def read_file(fpath: Path) -> list[list[str]]:
 @contextmanager
 def dbconn(db_path: Path) -> Generator[sqlite3.Connection]:
     conn = sqlite3.connect(db_path)
+    conn.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
     conn.row_factory = sqlite3.Row
 
     try:
         yield conn
     finally:
         conn.close()
+
+
+def quote_ident(name: str) -> str:
+    """Quote a SQLite identifier safely."""
+    return '"' + name.replace('"', '""') + '"'
 
 
 def extract_quoted_codes(description: str) -> list[str]:
@@ -40,6 +49,128 @@ def extract_quoted_codes(description: str) -> list[str]:
             results.extend(match.group(2) for match in quote_pattern.finditer(line))
 
     return results
+
+
+def extract_bullet_codes(description: str) -> list[str]:
+    """Extract candidate codes from bullet lines using structural separators."""
+    sep = r"(?::[^\S\n]+\S|(?<![<>!=])=(?!=)[^\S\n]*\S|[^\S\n][\u2013-][^\S\n]+\S)"
+    bullet_pattern = re.compile(
+        rf"^[^\S\n]*[\u2022\u00b7][^\S\n]*"
+        rf"(\S(?:(?!{sep})[^\n])*?\S|\S)"
+        rf"(?:[^\S\n]*{sep}.*|[^\S\n]*)$",
+        re.MULTILINE,
+    )
+    return [
+        code
+        for code in bullet_pattern.findall(description)
+        if not code.endswith(":") and not re.match(r"if\s", code, re.IGNORECASE)
+    ]
+
+
+def extract_colon_codes(description: str) -> list[str]:
+    """Extract single-token codes from unbulleted 'code: meaning' lines."""
+    pattern = re.compile(
+        r'^[^\S\n]*([^\s\u2022\u00b7\u0095"\':]+):[^\S\n]+\S',
+        re.MULTILINE,
+    )
+    codes = pattern.findall(description)
+    return codes if len(codes) >= 2 else []
+
+
+def extract_list_codes(description: str) -> list[str]:
+    """Extract codes from standalone slash-separated list lines."""
+    codes: list[str] = []
+    for raw_line in description.splitlines():
+        line = raw_line.strip()
+        if not line or "/" not in line or "//" in line:
+            continue
+        if line[0] in "•·\"'" or re.search(r"[.,:;?!()=]", line):
+            continue
+        parts = [part.strip() for part in line.split("/")]
+        if len(parts) >= 2 and all(parts):
+            codes.extend(parts)
+    return codes
+
+
+def extract_codes(description: str) -> list[str]:
+    combined = (
+        extract_quoted_codes(description)
+        + extract_bullet_codes(description)
+        + extract_colon_codes(description)
+        + extract_list_codes(description)
+    )
+    return list(dict.fromkeys(combined))
+
+
+def check_column(
+    conn: sqlite3.Connection,
+    table_name: str,
+    column_name: str,
+    codes: list[str],
+) -> None:
+    """Query a column and print its code mismatches, NULLs, and blank counts."""
+    q_table = quote_ident(table_name)
+    q_col = quote_ident(column_name)
+
+    if codes:
+        query = f"SELECT {q_col}, COUNT(*) FROM {q_table} GROUP BY {q_col}"
+        try:
+            db_rows = conn.execute(query).fetchall()
+        except sqlite3.OperationalError as err:
+            print(f"{table_name}.{column_name}: cannot query: {err}")
+            return
+
+        db_counts: dict[str, int] = {}
+        null_count = 0
+        blank_count = 0
+        for db_row in db_rows:
+            val, count = db_row[0], int(db_row[1])
+            if val is None:
+                null_count += count
+            elif isinstance(val, str) and val.strip(BLANK_CHARS) == "":
+                blank_count += count
+            else:
+                text = str(val)
+                db_counts[text] = db_counts.get(text, 0) + count
+
+        valid_codes = set(codes)
+        flags = [
+            (val, count) for val, count in db_counts.items() if val not in valid_codes
+        ]
+        notes = [code for code in codes if code not in db_counts]
+
+        print(f"====== Table: {table_name} ======")
+        print(f"------ Column: {column_name} ---")
+        print("Query:", query)
+        print("Flags:", flags)
+        print("Notes:", notes)
+        print(f"Nulls: {null_count}")
+        print(f"Blanks: {blank_count}")
+        return
+
+    query = (
+        "SELECT "
+        f"COUNT(CASE WHEN {q_col} IS NULL THEN 1 END), "
+        f"COUNT(CASE WHEN typeof({q_col}) = 'text' "
+        f"AND trim({q_col}, {SQL_BLANK_CHARS}) = '' THEN 1 END) "
+        f"FROM {q_table}"
+    )
+    try:
+        row = conn.execute(query).fetchone()
+    except sqlite3.OperationalError as err:
+        print(f"{table_name}.{column_name}: cannot query: {err}")
+        return
+
+    null_count = int(row[0])
+    blank_count = int(row[1])
+    if null_count == 0 and blank_count == 0:
+        return
+
+    print(f"====== Table: {table_name} ======")
+    print(f"------ Column: {column_name} ---")
+    print("Query:", query)
+    print(f"Nulls: {null_count}")
+    print(f"Blanks: {blank_count}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -76,57 +207,19 @@ def main(argv: list[str] | None = None) -> None:
     if not csv_files:
         parser.error(f"No .csv files found in directory: {descriptions_path}")
 
-    for csv_file in csv_files:
-        table_name = csv_file.stem
-        file_content = read_file(csv_file)
-        # header = file_content[0]
-        # print(header)
+    with dbconn(db_path) as conn:
+        for csv_file in csv_files:
+            table_name = csv_file.stem
+            file_content = read_file(csv_file)
 
-        column_name = ""
-        codes = []
-        for csv_row in file_content[1:]:
-            if len(csv_row) < 5:
-                continue
-            column_name = csv_row[0]
-            value_description = csv_row[4]
-
-            codes = extract_quoted_codes(value_description)
-
-            if len(codes) > 0:
-                query = f'SELECT "{column_name}", COUNT(*) FROM "{table_name}" GROUP BY "{column_name}"'
-                try:
-                    with dbconn(db_path) as conn:
-                        db_rows = conn.execute(query).fetchall()
-                except sqlite3.OperationalError as err:
-                    print(f"cannot query: {err}")
+            for csv_row in file_content[1:]:
+                if len(csv_row) < 5:
                     continue
-
-                db_counts: dict[str, int] = {}
-                null_count: int | None = None
-
-                for db_row in db_rows:
-                    val, count = db_row[0], int(db_row[1])
-                    if val is None:
-                        null_count = count
-                    else:
-                        db_counts[str(val)] = count
-
-                valid_codes = set(codes)
-
-                flags = [
-                    (val, count)
-                    for val, count in db_counts.items()
-                    if val not in valid_codes
-                ]
-                notes = [code for code in codes if code not in db_counts]
-
-                print(f"====== Table: {table_name} ======")
-                print(f"------ Column: {column_name} ---")
-                print("Query:", query)
-                print("Flags:", flags)
-                print("Notes:", notes)
-                if null_count is not None:
-                    print(f"Nulls: {null_count}")
+                column_name = csv_row[0].strip()
+                if not column_name:
+                    continue
+                codes = extract_codes(csv_row[4])
+                check_column(conn, table_name, column_name, codes)
 
 
 if __name__ == "__main__":
