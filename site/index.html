@@ -1151,7 +1151,7 @@ GROUP BY "status"</pre>
 
 			<section aria-labelledby="how">
 				<div class="section-grid">
-					<h2 id="how">What version 0.1.0 does</h2>
+					<h2 id="how">What version 0.1.2 does</h2>
 					<div>
 						<ol class="steps">
 							<li>
@@ -1163,21 +1163,26 @@ GROUP BY "status"</pre>
 							</li>
 							<li>
 								<span
-									>It takes the codes from each column's value description. A
-									code is a quoted value at the start of a line, such as
-									<code>"P": paid</code>.</span
+									>It takes the codes from each column's value description. It
+									reads four kinds of lines: lines starting with a quote (<code
+										>"P": paid</code
+									>), bullet lines (<code>•</code> or <code>·</code>), two or
+									more <code>code: meaning</code> lines, and slash lists such as
+									<code>Open/ Closed/ Planning</code>.</span
 								>
 							</li>
 							<li>
 								<span
-									>It runs one query for each described column, which counts the
-									rows for each value.</span
+									>It runs one query for every described column—grouping values
+									when a column has codes, and counting nulls and blank text
+									otherwise.</span
 								>
 							</li>
 							<li>
 								<span
-									>It compares the two lists and prints the result with the
-									query.</span
+									>It prints the result alongside the SQL query. Columns with
+									codes print Flags, Notes, Nulls, and Blanks; columns without
+									codes print only Nulls and Blanks when they have any.</span
 								>
 							</li>
 						</ol>
@@ -1190,7 +1195,12 @@ GROUP BY "status"</pre>
 							<dt>Notes</dt>
 							<dd>Codes that the description lists but no row uses.</dd>
 							<dt>Nulls</dt>
-							<dd>Rows with no value, shown only when there are some.</dd>
+							<dd>Rows with SQL <code>NULL</code>.</dd>
+							<dt>Blanks</dt>
+							<dd>
+								Rows with empty or whitespace-only text. Values such as
+								<code>None</code> or <code>N/A</code> do not count as blanks.
+							</dd>
 						</dl>
 					</div>
 				</div>
