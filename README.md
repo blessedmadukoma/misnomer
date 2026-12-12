@@ -24,6 +24,17 @@ Version 0 reads descriptions only. The roadmap adds the other kinds.
 - A SQLite database.
 - The files that describe it, in BIRD's description CSV format.
 
+## What v0.1.2 checks
+
+Misnomer reads codes from four kinds of lines in a column's value description:
+
+- Lines that start with a quote.
+- Bullet lines (`•` or `·`).
+- `code: meaning` lines, when there are two or more.
+- Slash lists, such as `Open/ Closed/ Planning`.
+
+It queries every described column. Columns with codes report unexpected values (`Flags`), unused codes (`Notes`), `Nulls`, and `Blanks`. A column without codes prints only `Nulls` and `Blanks` when it has any. `Blanks` counts empty or whitespace-only text; text values such as `None` or `N/A` do not count as blanks.
+
 ## How to run it
 
 ```bash
@@ -38,6 +49,8 @@ uv run misnomer --db examples/shop.sqlite --descriptions examples/descriptions/
 Query: SELECT "status", COUNT(*) FROM "orders" GROUP BY "status"
 Flags: [('R', 1)]
 Notes: []
+Nulls: 0
+Blanks: 0
 ```
 
 ## Roadmap
