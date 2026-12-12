@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from misnomer.main import main
+from misnomer.main import (
+    ColumnError,
+    ColumnReport,
+    check_column,
+    dbconn,
+    main,
+)
 
 HEADER = [
     "original_column_name",
@@ -217,3 +223,28 @@ def test_nbsp_counts_as_blank_in_coded_and_uncoded_columns(
     if codes_text:
         assert "Flags: []" in out
     assert "Blanks: 1" in out
+
+
+def test_check_column_returns_structured_report(tmp_path: Path) -> None:
+    db, _ = make_case(tmp_path, ["A", None, "\xa0", "X"], '"A": a\n"B": b')
+    with dbconn(db) as conn:
+        report = check_column(conn, "t", "c", ["A", "B"])
+        assert report == ColumnReport(
+            table="t",
+            column="c",
+            query='SELECT "c", COUNT(*) FROM "t" GROUP BY "c"',
+            nulls=1,
+            blanks=1,
+            flags=[("X", 1)],
+            notes=["B"],
+        )
+
+        clean = check_column(conn, "t", "c", [])
+        assert isinstance(clean, ColumnReport)
+        assert clean.nulls == 1
+        assert clean.blanks == 1
+        assert clean.flags is None
+
+        missing = check_column(conn, "t", "nope", [])
+        assert isinstance(missing, ColumnError)
+        assert "no such column" in missing.message
