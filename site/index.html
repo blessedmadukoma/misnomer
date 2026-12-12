@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Misnomer: check a database's definitions against its data</title>
-<meta name="description" content="Misnomer checks the definitions that people and AI agents rely on against the data. Version 0.1.0 checks the codes in column descriptions against a SQLite database and prints the SQL behind each result.">
+<meta name="description" content="Misnomer checks the definitions that people and AI agents rely on against the data. Version 0.1.2 checks the codes in column descriptions against a SQLite database and prints the SQL behind each result.">
 <meta property="og:title" content="Misnomer: check a database's definitions against its data">
 <meta property="og:description" content="Misnomer checks the definitions that people and AI agents rely on against the data, and prints the SQL behind each result.">
 <meta property="og:url" content="https://misnomer.mblessed.space">
@@ -293,8 +293,8 @@
   .stage-body { display: grid; gap: 1.25rem; }
   .stage-body > * { min-width: 0; }
   @media (min-width: 52rem) {
-    .stage-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; height: 22rem; }
-    .terminal { height: 22rem; }
+    .stage-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; height: 23.5rem; }
+    .terminal { height: 23.5rem; }
   }
 
   .terminal {
@@ -458,10 +458,10 @@
     <div>
       <h1>Check a database's definitions against its data</h1>
       <p class="lede">Misnomer is meant to check every definition that people and AI agents rely on, such as column descriptions, metrics, joins and business rules, against the data. It will fix what the data proves, and send what the data cannot prove to a person, with the SQL query as evidence.</p>
-      <p class="lede-now">Version 0.1.0 does the first part: it checks the codes that column descriptions list against the values in a SQLite database, and prints the query behind each result.</p>
+      <p class="lede-now">Version 0.1.2 does the first part: it checks the codes that column descriptions list against the values in a SQLite database, and prints the query behind each result.</p>
       <div class="actions">
         <a class="button" href="https://github.com/blessedmadukoma/misnomer" target="_blank" rel="noopener noreferrer">View the code on GitHub</a>
-        <span class="version">Version 0.1.0, for SQLite</span>
+        <span class="version">Version 0.1.2, for SQLite</span>
       </div>
     </div>
 
@@ -577,7 +577,9 @@ uv run misnomer --db examples/shop.sqlite --descriptions examples/descriptions/<
 ------ Column: status ---
 Query: SELECT "status", COUNT(*) FROM "orders" GROUP BY "status"
 Flags: [('R', 1)]
-Notes: []</code></pre>
+Notes: []
+Nulls: 0
+Blanks: 0</code></pre>
         <p class="label">Description files</p>
         <div class="prose"><p>To check your own data, pass a SQLite database and a folder of description files in BIRD's CSV format, one file for each table:</p></div>
         <div class="table-scroll">
@@ -636,7 +638,7 @@ Notes: []</code></pre>
   const QUERY = 'SELECT "status", COUNT(*) FROM "orders" GROUP BY "status"';
 
   // Each step: the lines the terminal adds, and the cards on the right.
-  // Steps 1 to 4 show real version 0.1.0 output. Steps 5 and 6 are planned,
+  // Steps 1 to 4 show real version 0.1.2 output. Steps 5 and 6 are planned,
   // so the terminal shows them as comments, not as output.
   const steps = [
     {
@@ -687,7 +689,7 @@ Notes: []</code></pre>
       title: "Compare the two",
       planned: false,
       text: "R is in the data but not in the description. Every listed code is in the data.",
-      term: [{ out: "Flags: [('R', 1)]", cls: "t-flag" }, { out: "Notes: []" }],
+      term: [{ out: "Flags: [('R', 1)]", cls: "t-flag" }, { out: "Notes: []" }, { out: "Nulls: 0" }, { out: "Blanks: 0" }],
       cards: [
         `<p class="card-name">result, orders.status</p>
          <ul class="rows"><li><span class="code-listed">P, S</span><span class="note">listed and in the data</span></li>
