@@ -248,3 +248,9 @@ def test_check_column_returns_structured_report(tmp_path: Path) -> None:
         missing = check_column(conn, "t", "nope", [])
         assert isinstance(missing, ColumnError)
         assert "no such column" in missing.message
+
+
+def test_database_is_opened_read_only(tmp_path: Path) -> None:
+    db, _ = make_case(tmp_path, ["A"], "")
+    with dbconn(db) as conn, pytest.raises(sqlite3.OperationalError, match="readonly"):
+        conn.execute("CREATE TABLE extra (a)")

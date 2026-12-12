@@ -45,7 +45,7 @@ def read_file(fpath: Path) -> list[list[str]]:
 
 @contextmanager
 def dbconn(db_path: Path) -> Generator[sqlite3.Connection]:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
     conn.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
     conn.row_factory = sqlite3.Row
 
