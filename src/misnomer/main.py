@@ -5,12 +5,31 @@ import re
 import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 BLANK_CHARS = " \t\n\x0b\x0c\r\xa0"
 SQL_BLANK_CHARS = f"char({', '.join(str(ord(c)) for c in BLANK_CHARS)})"
+
+
+@dataclass(frozen=True)
+class ColumnReport:
+    table: str
+    column: str
+    query: str
+    nulls: int
+    blanks: int
+    flags: list[tuple[str, int]] | None = None
+    notes: list[str] | None = None
+
+
+@dataclass(frozen=True)
+class ColumnError:
+    table: str
+    column: str
+    message: str
 
 
 def read_file(fpath: Path) -> list[list[str]]:
@@ -107,8 +126,8 @@ def check_column(
     table_name: str,
     column_name: str,
     codes: list[str],
-) -> None:
-    """Query a column and print its code mismatches, NULLs, and blank counts."""
+) -> ColumnReport | ColumnError | None:
+    """Query a column and return its mismatches, NULLs, and blank counts."""
     q_table = quote_ident(table_name)
     q_col = quote_ident(column_name)
 
@@ -117,8 +136,11 @@ def check_column(
         try:
             db_rows = conn.execute(query).fetchall()
         except sqlite3.OperationalError as err:
-            print(f"{table_name}.{column_name}: cannot query: {err}")
-            return
+            return ColumnError(
+                table=table_name,
+                column=column_name,
+                message=str(err),
+            )
 
         db_counts: dict[str, int] = {}
         null_count = 0
@@ -139,14 +161,15 @@ def check_column(
         ]
         notes = [code for code in codes if code not in db_counts]
 
-        print(f"====== Table: {table_name} ======")
-        print(f"------ Column: {column_name} ---")
-        print("Query:", query)
-        print("Flags:", flags)
-        print("Notes:", notes)
-        print(f"Nulls: {null_count}")
-        print(f"Blanks: {blank_count}")
-        return
+        return ColumnReport(
+            table=table_name,
+            column=column_name,
+            query=query,
+            nulls=null_count,
+            blanks=blank_count,
+            flags=flags,
+            notes=notes,
+        )
 
     query = (
         "SELECT "
@@ -158,19 +181,42 @@ def check_column(
     try:
         row = conn.execute(query).fetchone()
     except sqlite3.OperationalError as err:
-        print(f"{table_name}.{column_name}: cannot query: {err}")
-        return
+        return ColumnError(
+            table=table_name,
+            column=column_name,
+            message=str(err),
+        )
 
     null_count = int(row[0])
     blank_count = int(row[1])
     if null_count == 0 and blank_count == 0:
-        return
+        return None
 
-    print(f"====== Table: {table_name} ======")
-    print(f"------ Column: {column_name} ---")
-    print("Query:", query)
-    print(f"Nulls: {null_count}")
-    print(f"Blanks: {blank_count}")
+    return ColumnReport(
+        table=table_name,
+        column=column_name,
+        query=query,
+        nulls=null_count,
+        blanks=blank_count,
+    )
+
+
+def format_report(report: ColumnReport | ColumnError) -> str:
+    """Format a column check result for CLI output."""
+    if isinstance(report, ColumnError):
+        return f"{report.table}.{report.column}: cannot query: {report.message}"
+
+    lines = [
+        f"====== Table: {report.table} ======",
+        f"------ Column: {report.column} ---",
+        f"Query: {report.query}",
+    ]
+    if report.flags is not None and report.notes is not None:
+        lines.append(f"Flags: {report.flags}")
+        lines.append(f"Notes: {report.notes}")
+    lines.append(f"Nulls: {report.nulls}")
+    lines.append(f"Blanks: {report.blanks}")
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -219,7 +265,9 @@ def main(argv: list[str] | None = None) -> None:
                 if not column_name:
                     continue
                 codes = extract_codes(csv_row[4])
-                check_column(conn, table_name, column_name, codes)
+                result = check_column(conn, table_name, column_name, codes)
+                if result is not None:
+                    print(format_report(result))
 
 
 if __name__ == "__main__":
