@@ -48,8 +48,10 @@ def run(db: Path, descriptions: Path, capsys: pytest.CaptureFixture[str]) -> str
 
 def test_demo_flags_r(capsys: pytest.CaptureFixture[str]) -> None:
     out = run(Path("examples/shop.sqlite"), Path("examples/descriptions"), capsys)
-    assert "Flags: [('R', 1)]" in out
-    assert "Notes: []" in out
+    assert "('R', 1)" in out
+    assert "('PENDING', 2)" in out
+    assert "Notes: ['r', 'PENDNIG']" in out
+    assert "Suggestions:\n  - r → R (1 rows)\n  - PENDNIG → PENDING (2 rows)" in out
 
 
 def test_nulls_spaces_and_unused_codes(
@@ -109,7 +111,7 @@ def test_arguments_override_env(
     monkeypatch.setenv("MISNOMER_DB", str(tmp_path / "nope.sqlite"))
     monkeypatch.setenv("MISNOMER_DESCRIPTIONS", str(tmp_path / "nope"))
     out = run(Path("examples/shop.sqlite"), Path("examples/descriptions"), capsys)
-    assert "Flags: [('R', 1)]" in out
+    assert "('R', 1)" in out
 
 
 def test_bullet_codes_are_checked(
@@ -237,6 +239,7 @@ def test_check_column_returns_structured_report(tmp_path: Path) -> None:
             blanks=1,
             flags=[("X", 1)],
             notes=["B"],
+            suggestions=[],
         )
 
         clean = check_column(conn, "t", "c", [])
@@ -244,6 +247,7 @@ def test_check_column_returns_structured_report(tmp_path: Path) -> None:
         assert clean.nulls == 1
         assert clean.blanks == 1
         assert clean.flags is None
+        assert clean.suggestions is None
 
         missing = check_column(conn, "t", "nope", [])
         assert isinstance(missing, ColumnError)
@@ -254,3 +258,21 @@ def test_database_is_opened_read_only(tmp_path: Path) -> None:
     db, _ = make_case(tmp_path, ["A"], "")
     with dbconn(db) as conn, pytest.raises(sqlite3.OperationalError, match="readonly"):
         conn.execute("CREATE TABLE extra (a)")
+
+
+def test_suggestions_case_mismatch(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, descriptions = make_case(tmp_path, ["R"], '"r": rejected')
+    out = run(db, descriptions, capsys)
+    assert "Suggestions:" in out
+    assert "  - r → R (1 rows)" in out
+
+
+def test_suggestions_typo_match(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, descriptions = make_case(tmp_path, ["PENDING", "PENDING"], '"PENDNIG": pending')
+    out = run(db, descriptions, capsys)
+    assert "Suggestions:" in out
+    assert "  - PENDNIG → PENDING (2 rows)" in out
