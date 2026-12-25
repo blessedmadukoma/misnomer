@@ -276,3 +276,30 @@ def test_suggestions_typo_match(
     out = run(db, descriptions, capsys)
     assert "Suggestions:" in out
     assert "  - PENDNIG → PENDING (2 rows)" in out
+
+
+def test_multi_code_cell_is_not_flagged(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, descriptions = make_case(tmp_path, ["A,B", "A, B"], '"A": a\n"B": b')
+    out = run(db, descriptions, capsys)
+    assert "Flags: []" in out
+    assert "Notes: []" in out
+
+
+def test_comma_code_stays_whole(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, descriptions = make_case(tmp_path, ["A,B", "x"], '"A,B": both')
+    out = run(db, descriptions, capsys)
+    assert "Flags: [('x', 1)]" in out
+    assert "Notes: []" in out
+
+
+def test_repeated_code_in_one_cell_counts_row_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db, descriptions = make_case(tmp_path, ["X,X", "A,X"], '"A": a')
+    out = run(db, descriptions, capsys)
+    assert "Flags: [('X', 2)]" in out
+    assert "Notes: []" in out

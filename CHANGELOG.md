@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The example data now has a case mismatch (`r` for `R`) and a misspelt code (`PENDNIG` for `PENDING`).
+- A cell that holds several comma-separated codes is now split before the comparison, unless the whole cell is a listed code. A code repeated in one cell counts once for that row.
 
 ## [0.1.2] - 2026-12-12
 

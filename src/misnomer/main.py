@@ -86,17 +86,24 @@ def check_column(
         db_counts: dict[str, int] = {}
         null_count = 0
         blank_count = 0
+        valid_codes = set(codes)
+
         for db_row in db_rows:
             val, count = db_row[0], int(db_row[1])
             if val is None:
                 null_count += count
             elif isinstance(val, str) and val.strip(BLANK_CHARS) == "":
                 blank_count += count
+            elif val not in valid_codes:
+                split_codes = dict.fromkeys(
+                    code.strip() for code in str(val).split(",")
+                )
+                for code in split_codes:
+                    db_counts[code] = db_counts.get(code, 0) + count
             else:
                 text = str(val)
                 db_counts[text] = db_counts.get(text, 0) + count
 
-        valid_codes = set(codes)
         flags = [
             (val, count) for val, count in db_counts.items() if val not in valid_codes
         ]
