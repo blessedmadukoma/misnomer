@@ -1,5 +1,6 @@
 import argparse
 import csv
+import difflib
 import os
 import sqlite3
 from collections.abc import Generator
@@ -24,6 +25,7 @@ class ColumnReport:
     blanks: int
     flags: list[tuple[str, int]] | None = None
     notes: list[str] | None = None
+    suggestions: list[tuple[str, list[tuple[str, int]]]] | None = None
 
 
 @dataclass(frozen=True)
@@ -84,21 +86,47 @@ def check_column(
         db_counts: dict[str, int] = {}
         null_count = 0
         blank_count = 0
+        valid_codes = set(codes)
+
         for db_row in db_rows:
             val, count = db_row[0], int(db_row[1])
             if val is None:
                 null_count += count
             elif isinstance(val, str) and val.strip(BLANK_CHARS) == "":
                 blank_count += count
+            elif val not in valid_codes:
+                split_codes = dict.fromkeys(
+                    code.strip() for code in str(val).split(",")
+                )
+                for code in split_codes:
+                    db_counts[code] = db_counts.get(code, 0) + count
             else:
                 text = str(val)
                 db_counts[text] = db_counts.get(text, 0) + count
 
-        valid_codes = set(codes)
         flags = [
             (val, count) for val, count in db_counts.items() if val not in valid_codes
         ]
         notes = [code for code in codes if code not in db_counts]
+
+        suggestions: list[tuple[str, list[tuple[str, int]]]] = []
+
+        for note in notes:
+            case_matches = [
+                flag for flag in flags if note.lower() == str(flag[0]).lower()
+            ]
+            if case_matches:
+                suggestions.append((note, case_matches))
+            else:
+                flags_strings = [flag[0] for flag in flags]
+                suggested_codes = difflib.get_close_matches(
+                    note, flags_strings, n=2, cutoff=0.75
+                )
+                if suggested_codes:
+                    close_matches = [
+                        (code, db_counts[code]) for code in suggested_codes
+                    ]
+                    suggestions.append((note, close_matches))
 
         return ColumnReport(
             table=table_name,
@@ -108,6 +136,7 @@ def check_column(
             blanks=blank_count,
             flags=flags,
             notes=notes,
+            suggestions=suggestions,
         )
 
     query = (
@@ -155,6 +184,11 @@ def format_report(report: ColumnReport | ColumnError) -> str:
         lines.append(f"Notes: {report.notes}")
     lines.append(f"Nulls: {report.nulls}")
     lines.append(f"Blanks: {report.blanks}")
+    if report.suggestions:
+        lines.append("Suggestions:")
+        for note, pairs in report.suggestions:
+            for flagged_code, row_count in pairs:
+                lines.append(f"  - {note} → {flagged_code} ({row_count} rows)")
     return "\n".join(lines)
 
 

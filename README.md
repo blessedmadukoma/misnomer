@@ -35,6 +35,8 @@ Misnomer reads codes from four kinds of lines in a column's value description:
 
 It queries every described column. Columns with codes report unexpected values (`Flags`), unused codes (`Notes`), `Nulls`, and `Blanks`. A column without codes prints only `Nulls` and `Blanks` when it has any. `Blanks` counts empty or whitespace-only text; text values such as `None` or `N/A` do not count as blanks.
 
+Not yet released: when an unused code and an unexpected value look like the same code, Misnomer prints the pair under `Suggestions`, with the value's row count. It first compares them ignoring case (`r` and `R`), then by close spelling with Python's `difflib` (cutoff 0.75). A person decides whether to apply the fix.
+
 ## How to run it
 
 ```bash
@@ -47,10 +49,13 @@ uv run misnomer --db examples/shop.sqlite --descriptions examples/descriptions/
 ====== Table: orders ======
 ------ Column: status ---
 Query: SELECT "status", COUNT(*) FROM "orders" GROUP BY "status"
-Flags: [('R', 1)]
-Notes: []
+Flags: [('PENDING', 2), ('R', 1)]
+Notes: ['r', 'PENDNIG']
 Nulls: 0
 Blanks: 0
+Suggestions:
+  - r → R (1 rows)
+  - PENDNIG → PENDING (2 rows)
 ```
 
 ## Roadmap
